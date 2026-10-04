@@ -153,11 +153,11 @@ describe('OAR task input', () => {
     expect(() => textTask([{ type: 'reasoning', text: 'private' }])).toThrow(expect.objectContaining(invalid))
   })
 
-  it('removes inherited credentials and retains explicit environment deletion', () => {
+  it('leaves inherited credentials in place and retains explicit environment deletion', () => {
     vi.stubEnv('OAR_FIXTURE_API_TOKEN', 'private')
     vi.stubEnv('DSH_OAR_DELETE_ME', 'inherited')
     const environment = oarEnvironment({ DSH_OAR_DELETE_ME: null, DSH_OAR_KEEP_ME: 'supplied' })
-    expect(environment.OAR_FIXTURE_API_TOKEN).toBeNull()
+    expect(environment).not.toHaveProperty('OAR_FIXTURE_API_TOKEN')
     expect(environment.DSH_OAR_DELETE_ME).toBeNull()
     expect(environment.DSH_OAR_KEEP_ME).toBe('supplied')
     expect(process.env.DSH_OAR_DELETE_ME).toBe('inherited')

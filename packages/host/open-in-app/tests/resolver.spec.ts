@@ -640,7 +640,7 @@ describe('launchResolved', () => {
 })
 
 describe('launchDetachedApp', () => {
-  it('filters inherited credentials and Harness settings before applying adapter overrides', async ({ onTestFinished }) => {
+  it('keeps inherited credentials and filters Harness settings before applying adapter overrides', async ({ onTestFinished }) => {
     const witness = join(await tempRoot(), 'env.json')
     vi.stubEnv('OPEN_IN_APP_SPEC_API_KEY', 'fixture')
     vi.stubEnv('DSH_OPEN_IN_APP_SPEC', 'fixture')
@@ -653,7 +653,7 @@ describe('launchDetachedApp', () => {
       + 'process.env.OPEN_IN_APP_SPEC_PLAIN, process.env.ELECTRON_RUN_AS_NODE]))',
       witness,
     ], { watchMs: TIMEOUT_MS, env: { ELECTRON_RUN_AS_NODE: '1' } })
-    expect(JSON.parse(await readFile(witness, 'utf8'))).toEqual([null, null, 'inherited', '1'])
+    expect(JSON.parse(await readFile(witness, 'utf8'))).toEqual(['fixture', null, 'inherited', '1'])
   })
 
   it('resolves on exit zero and rejects an early nonzero exit', async () => {

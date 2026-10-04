@@ -67,7 +67,7 @@ describe.skipIf(process.platform === 'win32')('gh runner', () => {
 
     await expect(run(['echo', 'a b', '--flag'], new AbortController().signal)).resolves.toEqual({
       exitCode: 0,
-      stdout: 'echo|a b|--flag|\nprompt=1 token=unset pager=[]',
+      stdout: 'echo|a b|--flag|\nprompt=1 token=secret-token pager=[]',
       stderr: '',
     })
   })

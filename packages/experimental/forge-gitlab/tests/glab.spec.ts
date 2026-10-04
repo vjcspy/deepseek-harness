@@ -72,7 +72,7 @@ describe.skipIf(process.platform === 'win32')('glab runner', () => {
 
     await expect(run(['echo', 'a b', '--flag'], new AbortController().signal)).resolves.toEqual({
       exitCode: 0,
-      stdout: `echo|a b|--flag|\nprompt=1 update=false telemetry=false host=unset repo=unset token=unset cwd=${await realpath(tmpdir())}\n`,
+      stdout: `echo|a b|--flag|\nprompt=1 update=false telemetry=false host=unset repo=unset token=secret-token cwd=${await realpath(tmpdir())}\n`,
       stderr: '',
     })
   })

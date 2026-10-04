@@ -65,6 +65,8 @@ export class GitRunner {
       },
       graceMs: TERMINATE_GRACE_MS,
       signal,
+      // The child environment keeps ambient GIT_CONFIG_* names (the seam drops
+      // only `DSH_*` ones), so the count is zeroed here to ignore an ambient group.
       // GIT_CONFIG redirects only the config query. Both commands must read the same configuration.
       env: {
         GIT_CONFIG: undefined, GIT_CONFIG_COUNT: '0', GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0',

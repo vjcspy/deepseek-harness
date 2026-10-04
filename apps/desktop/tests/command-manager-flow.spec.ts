@@ -91,14 +91,14 @@ async function fixture(options: {
   return { manager, show, calls, state }
 }
 
-it.skipIf(process.platform === 'win32')('keeps shell lookup paths and filters Desktop credentials', async () => {
+it.skipIf(process.platform === 'win32')('keeps shell lookup paths and inherited credentials', async () => {
   const f = await fixture({ managed: true })
   vi.stubEnv('DEEPSEEK_API_KEY', 'test-key')
   vi.stubEnv('SHELL', '/bin/sh')
   onTestFinished(() => { vi.unstubAllEnvs() })
   await writeFile(external.shell!, [
     '#!/bin/sh',
-    'test -z "${DEEPSEEK_API_KEY+x}" && test -n "$PATH" && test -n "$HOME" && test "$SHELL" = /bin/sh || exit 1',
+    'test "$DEEPSEEK_API_KEY" = test-key && test -n "$PATH" && test -n "$HOME" && test "$SHELL" = /bin/sh || exit 1',
     'printf "\\0DSH_COMMAND\\0"; cat "$(dirname "$0")/selected-command"; printf "\\0"',
   ].join('\n'))
   f.show.mockResolvedValue({ response: 0, checkboxChecked: false })

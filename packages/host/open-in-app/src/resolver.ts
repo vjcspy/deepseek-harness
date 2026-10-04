@@ -1,5 +1,5 @@
 /**
- * Resolves verified launchers once for both listing and opening. Scrub credentials before detached
+ * Resolves verified launchers once for both listing and opening. Drop ambient `DSH_*` names before detached
  * launches. File managers use the platform's path opener.
  * @see [The catalog and how it resolves](../README.md#the-catalog-and-how-it-resolves)
  */
