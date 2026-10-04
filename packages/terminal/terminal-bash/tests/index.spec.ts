@@ -263,7 +263,7 @@ describe('BashTerminalBackend startup rollback', () => {
     expect(spawnTerminal).not.toHaveBeenCalled()
   })
 
-  it('wraps confined argv, scrubs the environment, and returns initialized sessions', async () => {
+  it('wraps confined argv, adds only its own environment overrides, and returns initialized sessions', async () => {
     const ctx = new Context()
     // The Agent's Session records no directory, so the directory service's default bounds it.
     provideWorkingDirectoryFixture(ctx, resolve('/workspace'))
