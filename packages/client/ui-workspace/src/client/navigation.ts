@@ -22,6 +22,7 @@ import type {
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { DraftInitializationOptions } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { GroupingSource } from './grouping.ts'
 import type { RowToast } from './contract/slots.ts'
 import { pinOrderAccounts, pinOrderSource } from './pin-order.ts'
 import { RecentSessionViews } from './recent-views.ts'
@@ -201,6 +202,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
    * @param recentViewLimit - Host-synced count of recently viewed Sessions needing no attention kept
    * besides the main-view Session; absent until a value arrives, and followed while it changes.
    * @param openEditProject - ask the plugin's dialog entry for one Workspace's Edit workspace dialog.
+   * @param grouping - the mounted browser's current grouping derivation, or undefined before it mounts.
    */
   constructor(
     ctx: Context,
@@ -211,6 +213,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     private readonly notify: (toast: RowToast) => void,
     recentViewLimit: ObservableSnapshot<number | undefined>,
     private readonly openEditProject: (workspaceId: WorkspaceId) => void,
+    private readonly grouping: () => GroupingSource | undefined = () => undefined,
   ) {
     super(ctx, 'uiWorkspace')
     this.recentViews = new RecentSessionViews(sessions, workspaces, ctx.uiSession.sessionStatus, recentViewLimit)
@@ -477,10 +480,13 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   async pinSession(sessionId: SessionId): Promise<void> {
     await this.workspaces.pinSession(sessionId)
     const { items, pinnedSessionIds, archivedSessionIds } = this.workspaces.list.getSnapshot()
+    const grouping = this.grouping()
     this.view.pinSessionOrder(
       sessionId,
-      pinOrderAccounts(items, sessionId),
-      pinOrderSource(items, this.sessions.list.getSnapshot(), { pinnedSessionIds, archivedSessionIds }),
+      pinOrderAccounts(items, sessionId, grouping),
+      pinOrderSource(
+        items, this.sessions.list.getSnapshot(), { pinnedSessionIds, archivedSessionIds }, grouping,
+      ),
     )
   }
 
