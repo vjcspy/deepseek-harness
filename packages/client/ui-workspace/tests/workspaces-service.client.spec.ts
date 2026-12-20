@@ -20,6 +20,7 @@ import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import type { DraftInitializationOptions, SessionInputResolver } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { RowToast } from '../src/client/contract/slots.ts'
+import { deriveGroupingData, deriveGroupingView, type GroupingInput, type GroupingSource } from '../src/client/grouping.ts'
 import { DirectoryBrowseError, UiWorkspaceService } from '../src/client/navigation.ts'
 import { en, zh } from '../src/client/locales.ts'
 import { createWorkspaceViewStore, FLAT_SESSION_ORDER_KEY } from '../src/client/stores.ts'
@@ -279,6 +280,7 @@ interface BenchOptions {
   readonly workspaces?: WorkspaceSnapshot
   readonly sessions?: SessionListState
   readonly configureSessions?: (sessions: FakeSessions) => void
+  readonly grouping?: () => GroupingSource | undefined
 }
 
 function bench(options: BenchOptions = {}) {
@@ -315,6 +317,7 @@ function bench(options: BenchOptions = {}) {
     view.actions,
     notify,
     createSnapshotStore<number | undefined>(10),
+    options.grouping,
   )
   return { ctx, directoryPicker, sessions, uiWorkspace, workspaces, layout, selectPanel, view, notify, requestDraftInitialization, status }
 }
@@ -693,6 +696,34 @@ describe('UiWorkspaceService', () => {
     expect(b.view.getSnapshot().sessionOrderByAccount).toMatchObject({
       [key]: ['one', 'forked', 'source', 'three'],
       [FLAT_SESSION_ORDER_KEY]: ['one', 'forked', 'source', 'three'],
+    })
+  })
+
+  it('places a manual fork above its source when both resolve to the same provider row', async () => {
+    const members = [sid('one'), sid('source'), sid('three')]
+    const workspaces = workspaceState([workspace(wid('a'), members)])
+    const sessions = sessionState([
+      summary('one', { updatedAt: 3 }), summary('source', { updatedAt: 2 }), summary('three', { updatedAt: 1 }),
+    ])
+    // The provider claims every Session into `p:row`, so the fork resolves to its source's row.
+    const input: GroupingInput = {
+      providers: [{ id: 'p', resolve: () => [{ key: 'row', label: 'Row' }] }],
+      list: sessions, workspaces: workspaces.items, expandedGroups: [],
+    }
+    const grouping = deriveGroupingView(deriveGroupingData(input), { ...input, orderBy: 'updated', savedOrder: {} })
+    const b = bench({ workspaces, sessions, grouping: () => grouping })
+    b.view.actions.setOrderBy('manual', { 'p:row': members, a: members, [FLAT_SESSION_ORDER_KEY]: members })
+    b.sessions.fork.mockImplementationOnce(async (options) => {
+      options.onCreated?.(sid('forked'))
+      return sid('forked')
+    })
+
+    await b.uiWorkspace.forkSession(sid('source'))
+
+    // The provider row the source renders in takes the fork; the Workspace account it hides keeps its order.
+    expect(b.view.getSnapshot().sessionOrderByAccount).toMatchObject({
+      'p:row': ['one', 'forked', 'source', 'three'],
+      a: ['one', 'source', 'three'],
     })
   })
 
