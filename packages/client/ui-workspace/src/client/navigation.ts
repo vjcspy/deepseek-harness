@@ -408,11 +408,14 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   private placeFork(childId: SessionId, sourceId: SessionId): void {
     const { items, pinnedSessionIds, archivedSessionIds, phase } = this.workspaces.list.getSnapshot()
     if (this.lifetime.signal.aborted || phase !== 'ready') return
+    const grouping = this.grouping()
     this.view.placeForkOrder(
       childId,
       sourceId,
-      pinOrderAccounts(items, sourceId),
-      pinOrderSource(items, this.sessions.list.getSnapshot(), { pinnedSessionIds, archivedSessionIds }),
+      pinOrderAccounts(items, sourceId, grouping),
+      pinOrderSource(
+        items, this.sessions.list.getSnapshot(), { pinnedSessionIds, archivedSessionIds }, grouping,
+      ),
     )
   }
 
