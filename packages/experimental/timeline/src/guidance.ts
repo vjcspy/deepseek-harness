@@ -5,7 +5,8 @@ import type {} from '@deepseek-ai/cordis-plugin-loader'
 import type { Config } from './config.ts'
 import { delegationContext, isWorker } from './delegation.ts'
 import type { OwnsAgent } from './delegation.ts'
-import { outputLanguage, taskLanguageInstruction } from './policy.ts'
+import { taskLanguageInstruction } from './policy.ts'
+import type { OutputLanguage } from './policy.ts'
 import type { TimelineStorage } from './storage.ts'
 import { measureAll, prioritiesOf, prioritizedTasks } from './tasks.ts'
 
@@ -36,13 +37,23 @@ The manager owns the shared Timeline tree. At milestones, blockers, and completi
 export function installGuidance(ctx: Context, config: Config, storage: TimelineStorage, owns: OwnsAgent): void {
   // Harness re-evaluates context at each step. A turn keeps one snapshot; tool results supply later edits.
   const snapshots = new WeakMap<AbortSignal, string>()
+  // Reading the app language rebuilds every settings form, so a turn reads it once and again after a saved change.
+  let appLanguages = new WeakMap<AbortSignal, OutputLanguage>()
+  ctx.on('settings/document-updated', (ns) => {
+    if (ns === 'locale') appLanguages = new WeakMap()
+  })
   ctx.systemPrompt.section({
     name: 'timeline:planning',
     order: 120,
-    text: ({ agent }) => {
+    text: ({ agent, signal }) => {
       if (isWorker(agent)) return workerInstructions
-      const language = outputLanguage(config.language, config.uiLanguage)
-      return language === undefined ? instructions : `${instructions}\n\n${taskLanguageInstruction(language)}`
+      let language = config.language
+      if (language === 'ui') {
+        language = (signal && appLanguages.get(signal)) ?? config.uiLanguage
+        // The read itself can emit the event above, so look up the map only now.
+        if (signal !== undefined) appLanguages.set(signal, language)
+      }
+      return language === 'chat' ? instructions : `${instructions}\n\n${taskLanguageInstruction(language)}`
     },
     interpolate: false,
   })
